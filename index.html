@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <title>WhatsApp Gemini Bot</title>
+    <style>
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; padding: 20px; text-align: center; background: #f9f9f9; color: #333;}
+        .card { background: white; padding: 20px; border-radius: 8px; box-shadow: 0 4px 6px rgba(0,0,0,0.1); max-width: 600px; margin: 0 auto; }
+        #qr-container { margin: 20px; display: none; }
+        #logs { text-align: left; background: #282c34; color: #abb2bf; padding: 15px; height: 180px; overflow-y: auto; font-family: monospace; border-radius: 5px; font-size: 13px;}
+        .log-line { margin: 4px 0; border-bottom: 1px solid #3e4451; padding-bottom: 4px;}
+        
+        #users-list { text-align: left; background: #f1f1f1; color: #333; padding: 15px; height: 150px; overflow-y: auto; border-radius: 5px; font-size: 13px; margin-top: 10px; border: 1px solid #ddd;}
+        .user-item { margin: 4px 0; border-bottom: 1px solid #ddd; padding-bottom: 8px; margin-bottom: 8px;}
+        .user-item:last-child { border-bottom: none; margin-bottom: 0; padding-bottom: 0;}
+        
+        button { background: #00a884; color: white; border: none; padding: 10px 20px; font-size: 16px; border-radius: 4px; cursor: pointer; transition: background 0.2s;}
+        button:hover { background: #008f6f; }
+        button:disabled { background: #ccc; cursor: not-allowed; }
+    </style>
+</head>
+<body>
+    <div class="card">
+        <h1>WhatsApp AI Manager</h1>
+        <button id="start-btn">Ligar Sistema</button>
+        
+        <h3 id="status-text">Status: Desconectado</h3>
+        
+        <div id="qr-container">
+            <p>Escaneie o QR Code no seu WhatsApp:</p>
+            <img id="qr-image" src="" width="256" height="256" />
+        </div>
+
+        <h3 style="text-align: left; margin-top: 20px;">Usuários Registrados</h3>
+        <div id="users-list">
+            <div>Carregando lista...</div>
+        </div>
+
+        <h3 style="text-align: left; margin-top: 20px;">Logs da Inteligência</h3>
+        <div id="logs">
+            <div class="log-line">Sistema aguardando inicialização...</div>
+        </div>
+
+        <div style="margin-top: 20px; font-size: 12px; color: #666;">
+            Desenvolvido por: <strong>Luis_henriquewf</strong><br>
+            <a href="https://wa.me/5567998441286" target="_blank" style="color: #00a884; text-decoration: none;">WhatsApp</a> | 
+            <a href="https://wa.me/5567998441286?text=Ol%C3%A1" target="_blank" style="color: #00a884; text-decoration: none;">Mensagem Direta</a>
+        </div>
+    </div>
+
+    <script>
+        const startBtn = document.getElementById('start-btn');
+        const statusText = document.getElementById('status-text');
+        const qrContainer = document.getElementById('qr-container');
+        const qrImage = document.getElementById('qr-image');
+        const logsDiv = document.getElementById('logs');
+        const usersListDiv = document.getElementById('users-list');
+
+        function addLog(text) {
+            const el = document.createElement('div');
+            el.className = 'log-line';
+            el.innerText = `[${new Date().toLocaleTimeString()}] ${text}`;
+            logsDiv.appendChild(el);
+            logsDiv.scrollTop = logsDiv.scrollHeight;
+        }
+
+        async function updateUsersList() {
+            try {
+                if(!window.electronAPI || !window.electronAPI.getUsers) return;
+                const users = await window.electronAPI.getUsers();
+                usersListDiv.innerHTML = '';
+                
+                const keys = Object.keys(users);
+                if (keys.length === 0) {
+                    usersListDiv.innerHTML = '<div>Nenhum usuário registrado ainda.</div>';
+                    return;
+                }
+
+                keys.forEach(jid => {
+                    const user = users[jid];
+                    const num = jid.split('@')[0];
+                    const data = user.createdAt || 'Não registrado';
+                    const statusStr = user.status === 'authorized' ? '✅ Autorizado' 
+                                    : user.status === 'denied' ? '❌ Negado' 
+                                    : user.status === 'pending_owner_message' ? '📝 Escrevendo feedback...'
+                                    : '⏳ Pendente';
+                    
+                    const el = document.createElement('div');
+                    el.className = 'user-item';
+                    el.innerHTML = `<strong>Nome:</strong> ${user.name || 'Desconhecido'} <br>
+                                    <strong>Número:</strong> ${num} <br>
+                                    <strong>Dia do registro:</strong> ${data} <br>
+                                    <strong>Status:</strong> ${statusStr}`;
+                    usersListDiv.appendChild(el);
+                });
+            } catch (err) {
+                console.error(err);
+            }
+        }
+
+        startBtn.addEventListener('click', () => {
+            window.electronAPI.startBot();
+            startBtn.disabled = true;
+            statusText.innerText = "Status: Iniciando Baileys...";
+            addLog("Solicitado início do bot...");
+        });
+
+        window.electronAPI.onBotEvent((event) => {
+            if (event.type === 'status') {
+                statusText.innerText = `Status: ${event.data}`;
+            } else if (event.type === 'qr') {
+                qrImage.src = event.data;
+                qrContainer.style.display = 'block';
+                statusText.innerText = 'Status: Aguardando QR Code';
+                addLog("QR Code gerado na tela.");
+            } else if (event.type === 'ready') {
+                qrContainer.style.display = 'none';
+                statusText.innerText = 'Status: Conectado!';
+                addLog('✅ Bot conectado com sucesso ao WhatsApp!');
+            } else if (event.type === 'log') {
+                addLog(event.data);
+                // Toda vez que há um log (como uma mensagem recebida), atualizamos a lista de usuários para mantê-la atual
+                updateUsersList();
+            }
+        });
+
+        // Carrega a lista inicial
+        setInterval(updateUsersList, 5000);
+        updateUsersList();
+    </script>
+</body>
+</html>

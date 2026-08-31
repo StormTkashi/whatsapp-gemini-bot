@@ -1,0 +1,1 @@
+require('dotenv').config(); const WhatsAppBot = require('./core/bot'); const bot = new WhatsAppBot(); bot.on('qr', () => console.log('QR Code gerado! Abra o aplicativo no PC para ler o QR Code ou mude printQRInTerminal para true no bot.js.')); bot.on('ready', () => console.log('Bot conectado com sucesso!')); bot.on('log', (log) => console.log(log)); bot.start();

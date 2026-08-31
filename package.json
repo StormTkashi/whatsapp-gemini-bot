@@ -1,0 +1,41 @@
+{
+  "name": "whatsapp-gemini-bot",
+  "version": "1.0.0",
+  "description": "WhatsApp Bot with Gemini API",
+  "main": "main.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev:ui": "electron .",
+    "build:ui": "electron-builder --win"
+  },
+  "build": {
+    "appId": "com.whatsappgeminibot.app",
+    "productName": "WhatsApp Gemini Bot",
+    "directories": {
+      "output": "dist-desktop"
+    },
+    "win": {
+      "target": [
+        "nsis"
+      ]
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "WhatsApp Gemini Bot"
+    }
+  },
+  "dependencies": {
+    "@google/genai": "^2.19.0",
+    "@whiskeysockets/baileys": "^6.7.22",
+    "dotenv": "^16.4.5",
+    "qrcode": "^1.5.3",
+    "qrcode-terminal": "^0.12.0"
+  },
+  "devDependencies": {
+    "electron": "^44.0.0",
+    "electron-builder": "^26.15.3"
+  }
+}
