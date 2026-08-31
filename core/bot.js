@@ -35,8 +35,26 @@ class WhatsAppBot extends EventEmitter {
         
         const sock = makeWASocket({
             auth: state,
-            printQRInTerminal: true,
+            printQRInTerminal: false,
         });
+
+        // Se tiver número configurado, usa pairing code em vez do QR
+        const phoneForPairing = process.env.WHATSAPP_PHONE;
+        if (phoneForPairing && !sock.authState.creds.registered) {
+            setTimeout(async () => {
+                try {
+                    const code = await sock.requestPairingCode(phoneForPairing);
+                    console.log('\n\n========================================');
+                    console.log('🔑 CÓDIGO DE PAREAMENTO WHATSAPP:');
+                    console.log(`   👉  ${code}  👈`);
+                    console.log('No WhatsApp: Aparelhos conectados → Conectar → Usar código de 8 dígitos');
+                    console.log('========================================\n\n');
+                    this.emit('pairingCode', code);
+                } catch (e) {
+                    console.error('Erro ao gerar pairing code:', e.message);
+                }
+            }, 3000);
+        }
 
         sock.ev.on('creds.update', saveCreds);
 
